@@ -1,6 +1,11 @@
 'use strict'
 
-const { describe, it, before } = require('mocha')
+// body-parser 2.4.0's test/text.js, on node:test: mocha's shared
+// `this.server` is a `server` variable in the same block, and each test
+// that took mocha's `done` takes node:test's `(t, done)`.
+
+const { describe, it, before } = require('node:test')
+const { Buffer } = require('node:buffer')
 const assert = require('node:assert')
 const AsyncLocalStorage = require('node:async_hooks').AsyncLocalStorage
 const http = require('node:http')
@@ -14,19 +19,16 @@ const zstandardit = hasZstandardSupport ? it : it.skip
 const nozstandardit = !hasZstandardSupport ? it : it.skip
 
 describe('bodyParser.text()', function () {
+  let server
   before(function () {
-    this.server = createServer()
+    server = createServer()
   })
 
-  it('should parse text/plain', function (done) {
-    request(this.server)
-      .post('/')
-      .set('Content-Type', 'text/plain')
-      .send('user is tobi')
-      .expect(200, '"user is tobi"', done)
+  it('should parse text/plain', function (t, done) {
+    request(server).post('/').set('Content-Type', 'text/plain').send('user is tobi').expect(200, '"user is tobi"', done)
   })
 
-  it('should 400 when invalid content-length', function (done) {
+  it('should 400 when invalid content-length', function (t, done) {
     const textParser = bodyParser.text()
     const server = createServer(function (req, res, next) {
       req.headers['content-length'] = '20' // bad length
@@ -40,7 +42,7 @@ describe('bodyParser.text()', function () {
       .expect(400, /content length/, done)
   })
 
-  it('should handle Content-Length: 0', function (done) {
+  it('should handle Content-Length: 0', function (t, done) {
     request(createServer({ limit: '1kb' }))
       .post('/')
       .set('Content-Type', 'text/plain')
@@ -48,7 +50,7 @@ describe('bodyParser.text()', function () {
       .expect(200, '""', done)
   })
 
-  it('should handle empty message-body', function (done) {
+  it('should handle empty message-body', function (t, done) {
     request(createServer({ limit: '1kb' }))
       .post('/')
       .set('Content-Type', 'text/plain')
@@ -57,7 +59,7 @@ describe('bodyParser.text()', function () {
       .expect(200, '""', done)
   })
 
-  it('should handle consumed stream', function (done) {
+  it('should handle consumed stream', function (t, done) {
     const textParser = bodyParser.text()
     const server = createServer(function (req, res, next) {
       req.on('end', function () {
@@ -66,14 +68,10 @@ describe('bodyParser.text()', function () {
       req.resume()
     })
 
-    request(server)
-      .post('/')
-      .set('Content-Type', 'text/plain')
-      .send('user is tobi')
-      .expect(200, 'undefined', done)
+    request(server).post('/').set('Content-Type', 'text/plain').send('user is tobi').expect(200, 'undefined', done)
   })
 
-  it('should handle duplicated middleware', function (done) {
+  it('should handle duplicated middleware', function (t, done) {
     const textParser = bodyParser.text()
     const server = createServer(function (req, res, next) {
       textParser(req, res, function (err) {
@@ -82,15 +80,11 @@ describe('bodyParser.text()', function () {
       })
     })
 
-    request(server)
-      .post('/')
-      .set('Content-Type', 'text/plain')
-      .send('user is tobi')
-      .expect(200, '"user is tobi"', done)
+    request(server).post('/').set('Content-Type', 'text/plain').send('user is tobi').expect(200, '"user is tobi"', done)
   })
 
   describe('with defaultCharset option', function () {
-    it('should change default charset', function (done) {
+    it('should change default charset', function (t, done) {
       const server = createServer({ defaultCharset: 'koi8-r' })
       const test = request(server).post('/')
       test.set('Content-Type', 'text/plain')
@@ -98,7 +92,7 @@ describe('bodyParser.text()', function () {
       test.expect(200, '"name is нет"', done)
     })
 
-    it('should honor content-type charset', function (done) {
+    it('should honor content-type charset', function (t, done) {
       const server = createServer({ defaultCharset: 'koi8-r' })
       const test = request(server).post('/')
       test.set('Content-Type', 'text/plain; charset=utf-8')
@@ -108,7 +102,7 @@ describe('bodyParser.text()', function () {
   })
 
   describe('with limit option', function () {
-    it('should 413 when over limit with Content-Length', function (done) {
+    it('should 413 when over limit with Content-Length', function (t, done) {
       const buf = Buffer.alloc(1028, '.')
       request(createServer({ limit: '1kb' }))
         .post('/')
@@ -118,7 +112,7 @@ describe('bodyParser.text()', function () {
         .expect(413, done)
     })
 
-    it('should 413 when over limit with chunked encoding', function (done) {
+    it('should 413 when over limit with chunked encoding', function (t, done) {
       const buf = Buffer.alloc(1028, '.')
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
@@ -128,7 +122,7 @@ describe('bodyParser.text()', function () {
       test.expect(413, done)
     })
 
-    it('should 413 when inflated body over limit', function (done) {
+    it('should 413 when inflated body over limit', function (t, done) {
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
@@ -137,7 +131,7 @@ describe('bodyParser.text()', function () {
       test.expect(413, done)
     })
 
-    it('should accept number of bytes', function (done) {
+    it('should accept number of bytes', function (t, done) {
       const buf = Buffer.alloc(1028, '.')
       request(createServer({ limit: 1024 }))
         .post('/')
@@ -146,21 +140,17 @@ describe('bodyParser.text()', function () {
         .expect(413, done)
     })
 
-    it('should not change when options altered', function (done) {
+    it('should not change when options altered', function (t, done) {
       const buf = Buffer.alloc(1028, '.')
       const options = { limit: '1kb' }
       const server = createServer(options)
 
       options.limit = '100kb'
 
-      request(server)
-        .post('/')
-        .set('Content-Type', 'text/plain')
-        .send(buf.toString())
-        .expect(413, done)
+      request(server).post('/').set('Content-Type', 'text/plain').send(buf.toString()).expect(413, done)
     })
 
-    it('should not hang response', function (done) {
+    it('should not hang response', function (t, done) {
       const buf = Buffer.alloc(10240, '.')
       const server = createServer({ limit: '8kb' })
       const test = request(server).post('/')
@@ -171,7 +161,7 @@ describe('bodyParser.text()', function () {
       test.expect(413, done)
     })
 
-    it('should not error when inflating', function (done) {
+    it('should not error when inflating', function (t, done) {
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
@@ -185,12 +175,13 @@ describe('bodyParser.text()', function () {
 
   describe('with inflate option', function () {
     describe('when false', function () {
+      let server
       before(function () {
-        this.server = createServer({ inflate: false })
+        server = createServer({ inflate: false })
       })
 
-      it('should not accept content-encoding', function (done) {
-        const test = request(this.server).post('/')
+      it('should not accept content-encoding', function (t, done) {
+        const test = request(server).post('/')
         test.set('Content-Encoding', 'gzip')
         test.set('Content-Type', 'text/plain')
         test.write(Buffer.from('1f8b080000000000000bcb4bcc4d55c82c5678b16e170072b3e0200b000000', 'hex'))
@@ -199,12 +190,13 @@ describe('bodyParser.text()', function () {
     })
 
     describe('when true', function () {
+      let server
       before(function () {
-        this.server = createServer({ inflate: true })
+        server = createServer({ inflate: true })
       })
 
-      it('should accept content-encoding', function (done) {
-        const test = request(this.server).post('/')
+      it('should accept content-encoding', function (t, done) {
+        const test = request(server).post('/')
         test.set('Content-Encoding', 'gzip')
         test.set('Content-Type', 'text/plain')
         test.write(Buffer.from('1f8b080000000000000bcb4bcc4d55c82c5678b16e170072b3e0200b000000', 'hex'))
@@ -215,50 +207,44 @@ describe('bodyParser.text()', function () {
 
   describe('with type option', function () {
     describe('when "text/html"', function () {
+      let server
       before(function () {
-        this.server = createServer({ type: 'text/html' })
+        server = createServer({ type: 'text/html' })
       })
 
-      it('should parse for custom type', function (done) {
-        request(this.server)
+      it('should parse for custom type', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'text/html')
           .send('<b>tobi</b>')
           .expect(200, '"<b>tobi</b>"', done)
       })
 
-      it('should ignore standard type', function (done) {
-        request(this.server)
-          .post('/')
-          .set('Content-Type', 'text/plain')
-          .send('user is tobi')
-          .expect(200, 'undefined', done)
+      it('should ignore standard type', function (t, done) {
+        request(server).post('/').set('Content-Type', 'text/plain').send('user is tobi').expect(200, 'undefined', done)
       })
     })
 
     describe('when ["text/html", "text/plain"]', function () {
+      let server
       before(function () {
-        this.server = createServer({ type: ['text/html', 'text/plain'] })
+        server = createServer({ type: ['text/html', 'text/plain'] })
       })
 
-      it('should parse "text/html"', function (done) {
-        request(this.server)
+      it('should parse "text/html"', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'text/html')
           .send('<b>tobi</b>')
           .expect(200, '"<b>tobi</b>"', done)
       })
 
-      it('should parse "text/plain"', function (done) {
-        request(this.server)
-          .post('/')
-          .set('Content-Type', 'text/plain')
-          .send('tobi')
-          .expect(200, '"tobi"', done)
+      it('should parse "text/plain"', function (t, done) {
+        request(server).post('/').set('Content-Type', 'text/plain').send('tobi').expect(200, '"tobi"', done)
       })
 
-      it('should ignore "text/xml"', function (done) {
-        request(this.server)
+      it('should ignore "text/xml"', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'text/xml')
           .send('<user>tobi</user>')
@@ -267,10 +253,10 @@ describe('bodyParser.text()', function () {
     })
 
     describe('when a function', function () {
-      it('should parse when truthy value returned', function (done) {
+      it('should parse when truthy value returned', function (t, done) {
         const server = createServer({ type: accept })
 
-        function accept (req) {
+        function accept(req) {
           return req.headers['content-type'] === 'text/vnd.something'
         }
 
@@ -281,10 +267,10 @@ describe('bodyParser.text()', function () {
           .expect(200, '"user is tobi"', done)
       })
 
-      it('should work without content-type', function (done) {
+      it('should work without content-type', function (t, done) {
         const server = createServer({ type: accept })
 
-        function accept (req) {
+        function accept(req) {
           return true
         }
 
@@ -293,27 +279,24 @@ describe('bodyParser.text()', function () {
         test.expect(200, '"user is tobi"', done)
       })
 
-      it('should not invoke without a body', function (done) {
+      it('should not invoke without a body', function (t, done) {
         const server = createServer({ type: accept })
 
-        function accept (req) {
+        function accept(req) {
           throw new Error('oops!')
         }
 
-        request(server)
-          .get('/')
-          .expect(200, done)
+        request(server).get('/').expect(200, done)
       })
     })
   })
 
   describe('with verify option', function () {
     it('should assert value is function', function () {
-      assert.throws(createServer.bind(null, { verify: 'lol' }),
-        /TypeError: option verify must be function/)
+      assert.throws(createServer.bind(null, { verify: 'lol' }), /TypeError: option verify must be function/)
     })
 
-    it('should error from verify', function (done) {
+    it('should error from verify', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] === 0x20) throw new Error('no leading space')
@@ -327,7 +310,7 @@ describe('bodyParser.text()', function () {
         .expect(403, '[entity.verify.failed] no leading space', done)
     })
 
-    it('should allow custom codes', function (done) {
+    it('should allow custom codes', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] !== 0x20) return
@@ -344,7 +327,7 @@ describe('bodyParser.text()', function () {
         .expect(400, '[entity.verify.failed] no leading space', done)
     })
 
-    it('should allow pass-through', function (done) {
+    it('should allow pass-through', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] === 0x20) throw new Error('no leading space')
@@ -358,7 +341,7 @@ describe('bodyParser.text()', function () {
         .expect(200, '"user is tobi"', done)
     })
 
-    it('should 415 on unknown charset prior to verify', function (done) {
+    it('should 415 on unknown charset prior to verify', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           throw new Error('unexpected verify call')
@@ -373,11 +356,12 @@ describe('bodyParser.text()', function () {
   })
 
   describe('async local storage', function () {
+    let server
     before(function () {
       const textParser = bodyParser.text()
       const store = { foo: 'bar' }
 
-      this.server = createServer(function (req, res, next) {
+      server = createServer(function (req, res, next) {
         const asyncLocalStorage = new AsyncLocalStorage()
 
         asyncLocalStorage.run(store, function () {
@@ -394,8 +378,8 @@ describe('bodyParser.text()', function () {
       })
     })
 
-    it('should persist store', function (done) {
-      request(this.server)
+    it('should persist store', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'text/plain')
         .send('user is tobi')
@@ -405,8 +389,8 @@ describe('bodyParser.text()', function () {
         .end(done)
     })
 
-    it('should persist store when unmatched content-type', function (done) {
-      request(this.server)
+    it('should persist store when unmatched content-type', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/fizzbuzz')
         .send('buzz')
@@ -416,8 +400,8 @@ describe('bodyParser.text()', function () {
         .end(done)
     })
 
-    it('should persist store when inflated', function (done) {
-      const test = request(this.server).post('/')
+    it('should persist store when inflated', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('1f8b080000000000000bcb4bcc4d55c82c5678b16e170072b3e0200b000000', 'hex'))
@@ -427,8 +411,8 @@ describe('bodyParser.text()', function () {
       test.end(done)
     })
 
-    it('should persist store when inflate error', function (done) {
-      const test = request(this.server).post('/')
+    it('should persist store when inflate error', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('1f8b080000000000000bcb4bcc4d55c82c5678b16e170072b3e0200b0000', 'hex'))
@@ -437,8 +421,8 @@ describe('bodyParser.text()', function () {
       test.end(done)
     })
 
-    it('should persist store when limit exceeded', function (done) {
-      request(this.server)
+    it('should persist store when limit exceeded', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'text/plain')
         .send('user is ' + Buffer.alloc(1024 * 100, '.').toString())
@@ -449,41 +433,42 @@ describe('bodyParser.text()', function () {
   })
 
   describe('charset', function () {
+    let server
     before(function () {
-      this.server = createServer()
+      server = createServer()
     })
 
-    it('should parse utf-8', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse utf-8', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'text/plain; charset=utf-8')
       test.write(Buffer.from('6e616d6520697320e8aeba', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should parse codepage charsets', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse codepage charsets', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'text/plain; charset=koi8-r')
       test.write(Buffer.from('6e616d6520697320cec5d4', 'hex'))
       test.expect(200, '"name is нет"', done)
     })
 
-    it('should parse when content-length != char length', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse when content-length != char length', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'text/plain; charset=utf-8')
       test.set('Content-Length', '11')
       test.write(Buffer.from('6e616d6520697320e8aeba', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should default to utf-8', function (done) {
-      const test = request(this.server).post('/')
+    it('should default to utf-8', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('6e616d6520697320e8aeba', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should 415 on unknown charset', function (done) {
-      const test = request(this.server).post('/')
+    it('should 415 on unknown charset', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'text/plain; charset=x-bogus')
       test.write(Buffer.from('00000000', 'hex'))
       test.expect(415, '[charset.unsupported] unsupported charset "X-BOGUS"', done)
@@ -491,50 +476,51 @@ describe('bodyParser.text()', function () {
   })
 
   describe('encoding', function () {
+    let server
     before(function () {
-      this.server = createServer({ limit: '10kb' })
+      server = createServer({ limit: '10kb' })
     })
 
-    it('should parse without encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse without encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('6e616d6520697320e8aeba', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should support identity encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support identity encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'identity')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('6e616d6520697320e8aeba', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should support gzip encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support gzip encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('1f8b080000000000000bcb4bcc4d55c82c5678b16e170072b3e0200b000000', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should support deflate encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support deflate encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'deflate')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('789ccb4bcc4d55c82c5678b16e17001a6f050e', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should support brotli encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support brotli encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'br')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('0b05806e616d6520697320e8aeba03', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    zstandardit('should support zstandard encoding', function (done) {
+    zstandardit('should support zstandard encoding', function (t, done) {
       const server = createServer({ limit: '10kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'zstd')
@@ -543,7 +529,7 @@ describe('bodyParser.text()', function () {
       test.expect(200, '"name is 论"', done)
     })
 
-    nozstandardit('should throw 415 if there\'s no zstandard support', function (done) {
+    nozstandardit("should throw 415 if there's no zstandard support", function (t, done) {
       const server = createServer({ limit: '10kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'zstd')
@@ -552,16 +538,16 @@ describe('bodyParser.text()', function () {
       test.expect(415, '[encoding.unsupported] unsupported content encoding "zstd"', done)
     })
 
-    it('should be case-insensitive', function (done) {
-      const test = request(this.server).post('/')
+    it('should be case-insensitive', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'GZIP')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('1f8b080000000000000bcb4bcc4d55c82c5678b16e170072b3e0200b000000', 'hex'))
       test.expect(200, '"name is 论"', done)
     })
 
-    it('should 415 on unknown encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should 415 on unknown encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'nulls')
       test.set('Content-Type', 'text/plain')
       test.write(Buffer.from('000000000000', 'hex'))
@@ -570,18 +556,13 @@ describe('bodyParser.text()', function () {
   })
 })
 
-function createServer (opts) {
-  const _bodyParser = typeof opts !== 'function'
-    ? bodyParser.text(opts)
-    : opts
+function createServer(opts) {
+  const _bodyParser = typeof opts !== 'function' ? bodyParser.text(opts) : opts
 
   return http.createServer(function (req, res) {
     _bodyParser(req, res, function (err) {
-      res.statusCode = err ? (err.status || 500) : 200
-      res.end(err
-        ? ('[' + err.type + '] ' + err.message)
-        : (JSON.stringify(req.body) || typeof req.body)
-      )
+      res.statusCode = err ? err.status || 500 : 200
+      res.end(err ? '[' + err.type + '] ' + err.message : JSON.stringify(req.body) || typeof req.body)
     })
   })
 }
