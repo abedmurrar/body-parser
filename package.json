@@ -1,18 +1,16 @@
 {
   "name": "body-parser",
   "description": "Node.js body parsing middleware",
-  "version": "2.4.0",
+  "version": "2.4.1-fork.0",
   "contributors": [
     "Douglas Christopher Wilson <doug@somethingdoug.com>",
     "Jonathan Ong <me@jongleberry.com> (http://jongleberry.com)"
   ],
   "license": "MIT",
-  "repository": "expressjs/body-parser",
-  "funding": {
-    "type": "opencollective",
-    "url": "https://opencollective.com/express"
-  },
+  "repository": "abedmurrar/body-parser",
   "type": "commonjs",
+  "main": "index.js",
+  "types": "index.d.ts",
   "exports": {
     ".": "./index.js",
     "./package.json": "./package.json",
@@ -37,24 +35,34 @@
     "type-is": "^2.1.0"
   },
   "devDependencies": {
-    "eslint": "^9.39.5",
-    "mocha": "^11.7.6",
-    "neostandard": "^0.13.0",
-    "nyc": "^17.1.0",
-    "supertest": "7.3.0"
+    "@biomejs/biome": "2.6.7",
+    "@types/bytes": "^3.1.7",
+    "@types/debug": "^4.1.13",
+    "@types/http-errors": "^2.0.5",
+    "@types/node": "^22.20.5",
+    "@types/on-finished": "^2.3.5",
+    "@types/qs": "^6.15.1",
+    "@types/type-is": "^1.6.7",
+    "body-parser-2.4.0": "npm:body-parser@2.4.0",
+    "fast-check": "^4.10.2",
+    "supertest": "7.3.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">= 22"
   },
   "files": [
-    "lib/",
     "LICENSE",
-    "index.js"
+    "README.md",
+    "index.d.ts",
+    "index.js",
+    "lib/"
   ],
-  "engines": {
-    "node": ">=18"
-  },
   "scripts": {
-    "lint": "eslint .",
-    "test": "mocha --reporter spec --check-leaks test/",
-    "test-ci": "nyc --reporter=lcovonly --reporter=text npm test",
-    "test-cov": "nyc --reporter=html --reporter=text npm test"
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome ci .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "test": "npm run build && node --test test/body-parser.js test/json.js test/raw.js test/text.js test/urlencoded.js test/utils.js test/fork-additions.js test/property.js",
+    "test-ci": "npm run build && node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=\"lib/**/*.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/body-parser.js test/json.js test/raw.js test/text.js test/urlencoded.js test/utils.js test/fork-additions.js test/property.js"
   }
 }

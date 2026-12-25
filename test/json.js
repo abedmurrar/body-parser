@@ -1,6 +1,11 @@
 'use strict'
 
-const { describe, it, before } = require('mocha')
+// body-parser 2.4.0's test/json.js, on node:test: mocha's shared
+// `this.server` is a `server` variable in the same block, and each test
+// that took mocha's `done` takes node:test's `(t, done)`.
+
+const { describe, it, before } = require('node:test')
+const { Buffer } = require('node:buffer')
 const assert = require('node:assert')
 const AsyncLocalStorage = require('node:async_hooks').AsyncLocalStorage
 const { createHash } = require('node:crypto')
@@ -18,7 +23,7 @@ const zstandardit = hasZstandardSupport ? it : it.skip
 const nozstandardit = !hasZstandardSupport ? it : it.skip
 
 describe('bodyParser.json()', function () {
-  it('should parse JSON', function (done) {
+  it('should parse JSON', function (t, done) {
     request(createServer())
       .post('/')
       .set('Content-Type', 'application/json')
@@ -26,7 +31,7 @@ describe('bodyParser.json()', function () {
       .expect(200, '{"user":"tobi"}', done)
   })
 
-  it('should handle Content-Length: 0', function (done) {
+  it('should handle Content-Length: 0', function (t, done) {
     request(createServer())
       .get('/')
       .set('Content-Type', 'application/json')
@@ -34,7 +39,7 @@ describe('bodyParser.json()', function () {
       .expect(200, '{}', done)
   })
 
-  it('should handle empty message-body', function (done) {
+  it('should handle empty message-body', function (t, done) {
     request(createServer())
       .get('/')
       .set('Content-Type', 'application/json')
@@ -42,7 +47,7 @@ describe('bodyParser.json()', function () {
       .expect(200, '{}', done)
   })
 
-  it('should handle no message-body', function (done) {
+  it('should handle no message-body', function (t, done) {
     request(createServer())
       .get('/')
       .set('Content-Type', 'application/json')
@@ -50,7 +55,7 @@ describe('bodyParser.json()', function () {
       .expect(200, 'undefined', done)
   })
 
-  it('should 400 when only whitespace', function (done) {
+  it('should 400 when only whitespace', function (t, done) {
     request(createServer())
       .post('/')
       .set('Content-Type', 'application/json')
@@ -58,7 +63,7 @@ describe('bodyParser.json()', function () {
       .expect(400, '[entity.parse.failed] ' + parseError(' '), done)
   })
 
-  it('should 400 when invalid content-length', function (done) {
+  it('should 400 when invalid content-length', function (t, done) {
     const jsonParser = bodyParser.json()
     const server = createServer(function (req, res, next) {
       req.headers['content-length'] = '20' // bad length
@@ -72,7 +77,7 @@ describe('bodyParser.json()', function () {
       .expect(400, /content length/, done)
   })
 
-  it('should handle consumed request', function (done) {
+  it('should handle consumed request', function (t, done) {
     const jsonParser = bodyParser.json()
     const server = createServer(function (req, res, next) {
       req.on('end', function () {
@@ -88,7 +93,7 @@ describe('bodyParser.json()', function () {
       .expect(200, 'undefined', done)
   })
 
-  it('should handle duplicated middleware', function (done) {
+  it('should handle duplicated middleware', function (t, done) {
     const jsonParser = bodyParser.json()
     const server = createServer(function (req, res, next) {
       jsonParser(req, res, function (err) {
@@ -105,28 +110,29 @@ describe('bodyParser.json()', function () {
   })
 
   describe('when JSON is invalid', function () {
+    let server
     before(function () {
-      this.server = createServer()
+      server = createServer()
     })
 
-    it('should 400 for bad token', function (done) {
-      request(this.server)
+    it('should 400 for bad token', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/json')
         .send('{:')
         .expect(400, '[entity.parse.failed] ' + parseError('{:'), done)
     })
 
-    it('should 400 for incomplete', function (done) {
-      request(this.server)
+    it('should 400 for incomplete', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/json')
         .send('{"user"')
         .expect(400, '[entity.parse.failed] ' + parseError('{"user"'), done)
     })
 
-    it('should include original body on error object', function (done) {
-      request(this.server)
+    it('should include original body on error object', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/json')
         .set('X-Error-Property', 'body')
@@ -136,7 +142,7 @@ describe('bodyParser.json()', function () {
   })
 
   describe('with limit option', function () {
-    it('should 413 when over limit with Content-Length', function (done) {
+    it('should 413 when over limit with Content-Length', function (t, done) {
       const buf = Buffer.alloc(1024, '.')
       request(createServer({ limit: '1kb' }))
         .post('/')
@@ -146,7 +152,7 @@ describe('bodyParser.json()', function () {
         .expect(413, '[entity.too.large] request entity too large', done)
     })
 
-    it('should 413 when over limit with chunked encoding', function (done) {
+    it('should 413 when over limit with chunked encoding', function (t, done) {
       const buf = Buffer.alloc(1024, '.')
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
@@ -157,7 +163,7 @@ describe('bodyParser.json()', function () {
       test.expect(413, done)
     })
 
-    it('should 413 when inflated body over limit', function (done) {
+    it('should 413 when inflated body over limit', function (t, done) {
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
@@ -166,7 +172,7 @@ describe('bodyParser.json()', function () {
       test.expect(413, done)
     })
 
-    it('should accept number of bytes', function (done) {
+    it('should accept number of bytes', function (t, done) {
       const buf = Buffer.alloc(1024, '.')
       request(createServer({ limit: 1024 }))
         .post('/')
@@ -175,7 +181,7 @@ describe('bodyParser.json()', function () {
         .expect(413, done)
     })
 
-    it('should not change when options altered', function (done) {
+    it('should not change when options altered', function (t, done) {
       const buf = Buffer.alloc(1024, '.')
       const options = { limit: '1kb' }
       const server = createServer(options)
@@ -189,7 +195,7 @@ describe('bodyParser.json()', function () {
         .expect(413, done)
     })
 
-    it('should not hang response', function (done) {
+    it('should not hang response', function (t, done) {
       const buf = Buffer.alloc(10240, '.')
       const server = createServer({ limit: '8kb' })
       const test = request(server).post('/')
@@ -200,7 +206,7 @@ describe('bodyParser.json()', function () {
       test.expect(413, done)
     })
 
-    it('should not error when inflating', function (done) {
+    it('should not error when inflating', function (t, done) {
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
@@ -218,10 +224,7 @@ describe('bodyParser.json()', function () {
   describe('with trailing bytes after a compressed body', function () {
     it('should finish the request when the decompressor finishes early', async function () {
       const jsonParser = json()
-      const first = Buffer.concat([
-        zlib.deflateSync(Buffer.from('{"a":1}')),
-        Buffer.from([0x00])
-      ])
+      const first = Buffer.concat([zlib.deflateSync(Buffer.from('{"a":1}')), Buffer.from([0x00])])
       const trailing = Buffer.alloc(1024)
       let client
 
@@ -239,23 +242,30 @@ describe('bodyParser.json()', function () {
         await once(server, 'listening')
 
         const response = await new Promise(function (resolve, reject) {
-          client = http.request({
-            host: '127.0.0.1',
-            port: server.address().port,
-            method: 'POST',
-            agent: false,
-            headers: {
-              'Content-Type': 'application/json',
-              'Content-Encoding': 'deflate',
-              'Content-Length': first.length + trailing.length
+          client = http.request(
+            {
+              host: '127.0.0.1',
+              port: server.address().port,
+              method: 'POST',
+              agent: false,
+              headers: {
+                'Content-Type': 'application/json',
+                'Content-Encoding': 'deflate',
+                'Content-Length': first.length + trailing.length
+              }
+            },
+            function (res) {
+              let body = ''
+              res.setEncoding('utf8')
+              res.on('data', function (chunk) {
+                body += chunk
+              })
+              res.on('error', reject)
+              res.on('end', function () {
+                resolve({ res, body })
+              })
             }
-          }, function (res) {
-            let body = ''
-            res.setEncoding('utf8')
-            res.on('data', function (chunk) { body += chunk })
-            res.on('error', reject)
-            res.on('end', function () { resolve({ res, body }) })
-          })
+          )
           client.on('error', reject)
           client.setTimeout(1000, function () {
             client.destroy(new Error('Timed out waiting for the HTTP request to finish'))
@@ -267,16 +277,15 @@ describe('bodyParser.json()', function () {
         assert.strictEqual(response.body, '{"a":1}')
       } finally {
         if (client) client.destroy()
-        await new Promise(function (resolve) { server.close(resolve) })
+        await new Promise(function (resolve) {
+          server.close(resolve)
+        })
       }
     })
 
     it('should preserve other consumers of the request body', async function () {
       const jsonParser = json()
-      const first = Buffer.concat([
-        zlib.deflateSync(Buffer.from('{"a":1}')),
-        Buffer.from([0x00])
-      ])
+      const first = Buffer.concat([zlib.deflateSync(Buffer.from('{"a":1}')), Buffer.from([0x00])])
       const trailing = Buffer.alloc(1024)
       const expectedHash = createHash('sha256').update(first).update(trailing).digest('hex')
       let client
@@ -302,23 +311,30 @@ describe('bodyParser.json()', function () {
         await once(server, 'listening')
 
         const response = await new Promise(function (resolve, reject) {
-          client = http.request({
-            host: '127.0.0.1',
-            port: server.address().port,
-            method: 'POST',
-            agent: false,
-            headers: {
-              'Content-Type': 'application/json',
-              'Content-Encoding': 'deflate',
-              'Content-Length': first.length + trailing.length
+          client = http.request(
+            {
+              host: '127.0.0.1',
+              port: server.address().port,
+              method: 'POST',
+              agent: false,
+              headers: {
+                'Content-Type': 'application/json',
+                'Content-Encoding': 'deflate',
+                'Content-Length': first.length + trailing.length
+              }
+            },
+            function (res) {
+              let body = ''
+              res.setEncoding('utf8')
+              res.on('data', function (chunk) {
+                body += chunk
+              })
+              res.on('error', reject)
+              res.on('end', function () {
+                resolve({ res, body })
+              })
             }
-          }, function (res) {
-            let body = ''
-            res.setEncoding('utf8')
-            res.on('data', function (chunk) { body += chunk })
-            res.on('error', reject)
-            res.on('end', function () { resolve({ res, body }) })
-          })
+          )
           client.on('error', reject)
           client.setTimeout(1000, function () {
             client.destroy(new Error('Timed out waiting for the request body hash'))
@@ -331,11 +347,13 @@ describe('bodyParser.json()', function () {
         assert.strictEqual(response.res.headers['x-body-sha256'], expectedHash)
       } finally {
         if (client) client.destroy()
-        await new Promise(function (resolve) { server.close(resolve) })
+        await new Promise(function (resolve) {
+          server.close(resolve)
+        })
       }
     })
 
-    it('should not crash on trailing bytes after a gzip body', function (done) {
+    it('should not crash on trailing bytes after a gzip body', function (t, done) {
       const server = createServer()
       server.listen(0, '127.0.0.1', function () {
         const port = server.address().port
@@ -344,35 +362,40 @@ describe('bodyParser.json()', function () {
           Buffer.from([0x00]),
           Buffer.alloc(100 * 1024, 0x58)
         ])
-        const req = http.request({
-          host: '127.0.0.1',
-          port,
-          method: 'POST',
-          path: '/',
-          headers: {
-            'Content-Type': 'application/json',
-            'Content-Encoding': 'gzip',
-            'Content-Length': body.length
+        const req = http.request(
+          {
+            host: '127.0.0.1',
+            port,
+            method: 'POST',
+            path: '/',
+            headers: {
+              'Content-Type': 'application/json',
+              'Content-Encoding': 'gzip',
+              'Content-Length': body.length
+            }
+          },
+          function (res) {
+            let data = ''
+            res.on('data', function (c) {
+              data += c
+            })
+            res.on('end', function () {
+              // let the trailing bytes reach the finished decoder before asserting
+              setTimeout(function () {
+                server.close()
+                assert.strictEqual(res.statusCode, 200)
+                assert.strictEqual(data, '{"a":1}')
+                done()
+              }, 200)
+            })
           }
-        }, function (res) {
-          let data = ''
-          res.on('data', function (c) { data += c })
-          res.on('end', function () {
-            // let the trailing bytes reach the finished decoder before asserting
-            setTimeout(function () {
-              server.close()
-              assert.strictEqual(res.statusCode, 200)
-              assert.strictEqual(data, '{"a":1}')
-              done()
-            }, 200)
-          })
-        })
+        )
         req.on('error', done)
         req.end(body)
       })
     })
 
-    it('should not crash when an unsupported charset rejects a compressed body', function (done) {
+    it('should not crash when an unsupported charset rejects a compressed body', function (t, done) {
       const server = createServer({ verify: function () {} })
       server.listen(0, '127.0.0.1', function () {
         const port = server.address().port
@@ -381,26 +404,29 @@ describe('bodyParser.json()', function () {
           Buffer.from([0x00]),
           Buffer.alloc(100 * 1024, 0x58)
         ])
-        const req = http.request({
-          host: '127.0.0.1',
-          port,
-          method: 'POST',
-          path: '/',
-          headers: {
-            'Content-Type': 'application/json; charset=utf-999',
-            'Content-Encoding': 'gzip',
-            'Content-Length': body.length
+        const req = http.request(
+          {
+            host: '127.0.0.1',
+            port,
+            method: 'POST',
+            path: '/',
+            headers: {
+              'Content-Type': 'application/json; charset=utf-999',
+              'Content-Encoding': 'gzip',
+              'Content-Length': body.length
+            }
+          },
+          function (res) {
+            res.on('data', function () {})
+            res.on('end', function () {
+              setTimeout(function () {
+                server.close()
+                assert.strictEqual(res.statusCode, 415)
+                done()
+              }, 200)
+            })
           }
-        }, function (res) {
-          res.on('data', function () {})
-          res.on('end', function () {
-            setTimeout(function () {
-              server.close()
-              assert.strictEqual(res.statusCode, 415)
-              done()
-            }, 200)
-          })
-        })
+        )
         req.on('error', done)
         req.end(body)
       })
@@ -409,12 +435,13 @@ describe('bodyParser.json()', function () {
 
   describe('with inflate option', function () {
     describe('when false', function () {
+      let server
       before(function () {
-        this.server = createServer({ inflate: false })
+        server = createServer({ inflate: false })
       })
 
-      it('should not accept content-encoding', function (done) {
-        const test = request(this.server).post('/')
+      it('should not accept content-encoding', function (t, done) {
+        const test = request(server).post('/')
         test.set('Content-Encoding', 'gzip')
         test.set('Content-Type', 'application/json')
         test.write(Buffer.from('1f8b080000000000000bab56ca4bcc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
@@ -423,12 +450,13 @@ describe('bodyParser.json()', function () {
     })
 
     describe('when true', function () {
+      let server
       before(function () {
-        this.server = createServer({ inflate: true })
+        server = createServer({ inflate: true })
       })
 
-      it('should accept content-encoding', function (done) {
-        const test = request(this.server).post('/')
+      it('should accept content-encoding', function (t, done) {
+        const test = request(server).post('/')
         test.set('Content-Encoding', 'gzip')
         test.set('Content-Type', 'application/json')
         test.write(Buffer.from('1f8b080000000000000bab56ca4bcc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
@@ -439,12 +467,13 @@ describe('bodyParser.json()', function () {
 
   describe('with strict option', function () {
     describe('when undefined', function () {
+      let server
       before(function () {
-        this.server = createServer()
+        server = createServer()
       })
 
-      it('should 400 on primitives', function (done) {
-        request(this.server)
+      it('should 400 on primitives', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('true')
@@ -453,66 +482,64 @@ describe('bodyParser.json()', function () {
     })
 
     describe('when false', function () {
+      let server
       before(function () {
-        this.server = createServer({ strict: false })
+        server = createServer({ strict: false })
       })
 
-      it('should parse primitives', function (done) {
-        request(this.server)
-          .post('/')
-          .set('Content-Type', 'application/json')
-          .send('true')
-          .expect(200, 'true', done)
+      it('should parse primitives', function (t, done) {
+        request(server).post('/').set('Content-Type', 'application/json').send('true').expect(200, 'true', done)
       })
     })
 
     describe('when true', function () {
+      let server
       before(function () {
-        this.server = createServer({ strict: true })
+        server = createServer({ strict: true })
       })
 
-      it('should not parse primitives', function (done) {
-        request(this.server)
+      it('should not parse primitives', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('true')
           .expect(400, '[entity.parse.failed] ' + parseError('#rue').replace(/#/g, 't'), done)
       })
 
-      it('should not parse primitives with leading whitespaces', function (done) {
-        request(this.server)
+      it('should not parse primitives with leading whitespaces', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('    true')
           .expect(400, '[entity.parse.failed] ' + parseError('    #rue').replace(/#/g, 't'), done)
       })
 
-      it('should allow leading whitespaces in JSON', function (done) {
-        request(this.server)
+      it('should allow leading whitespaces in JSON', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('   { "user": "tobi" }')
           .expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should handle all RFC 7159 whitespace characters before JSON', function (done) {
-        request(this.server)
+      it('should handle all RFC 7159 whitespace characters before JSON', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('\x20\x09\x0a\x0d{ "user": "tobi" }')
           .expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should error on body with only RFC 7159 whitespace characters', function (done) {
-        request(this.server)
+      it('should error on body with only RFC 7159 whitespace characters', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('\x20\x09\x0a\x0d')
           .expect(400, '[entity.parse.failed] ' + parseError('\x20\x09\x0a\x0d'), done)
       })
 
-      it('should include correct message in stack trace', function (done) {
-        request(this.server)
+      it('should include correct message in stack trace', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .set('X-Error-Property', 'stack')
@@ -526,20 +553,21 @@ describe('bodyParser.json()', function () {
 
   describe('with type option', function () {
     describe('when "application/vnd.api+json"', function () {
+      let server
       before(function () {
-        this.server = createServer({ type: 'application/vnd.api+json' })
+        server = createServer({ type: 'application/vnd.api+json' })
       })
 
-      it('should parse JSON for custom type', function (done) {
-        request(this.server)
+      it('should parse JSON for custom type', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/vnd.api+json')
           .send('{"user":"tobi"}')
           .expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should ignore standard type', function (done) {
-        request(this.server)
+      it('should ignore standard type', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('{"user":"tobi"}')
@@ -548,30 +576,31 @@ describe('bodyParser.json()', function () {
     })
 
     describe('when ["application/json", "application/vnd.api+json"]', function () {
+      let server
       before(function () {
-        this.server = createServer({
+        server = createServer({
           type: ['application/json', 'application/vnd.api+json']
         })
       })
 
-      it('should parse JSON for "application/json"', function (done) {
-        request(this.server)
+      it('should parse JSON for "application/json"', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/json')
           .send('{"user":"tobi"}')
           .expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should parse JSON for "application/vnd.api+json"', function (done) {
-        request(this.server)
+      it('should parse JSON for "application/vnd.api+json"', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/vnd.api+json')
           .send('{"user":"tobi"}')
           .expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should ignore "application/x-json"', function (done) {
-        request(this.server)
+      it('should ignore "application/x-json"', function (t, done) {
+        request(server)
           .post('/')
           .set('Content-Type', 'application/x-json')
           .send('{"user":"tobi"}')
@@ -580,10 +609,10 @@ describe('bodyParser.json()', function () {
     })
 
     describe('when a function', function () {
-      it('should parse when truthy value returned', function (done) {
+      it('should parse when truthy value returned', function (t, done) {
         const server = createServer({ type: accept })
 
-        function accept (req) {
+        function accept(req) {
           return req.headers['content-type'] === 'application/vnd.api+json'
         }
 
@@ -594,10 +623,10 @@ describe('bodyParser.json()', function () {
           .expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should work without content-type', function (done) {
+      it('should work without content-type', function (t, done) {
         const server = createServer({ type: accept })
 
-        function accept (req) {
+        function accept(req) {
           return true
         }
 
@@ -606,27 +635,24 @@ describe('bodyParser.json()', function () {
         test.expect(200, '{"user":"tobi"}', done)
       })
 
-      it('should not invoke without a body', function (done) {
+      it('should not invoke without a body', function (t, done) {
         const server = createServer({ type: accept })
 
-        function accept (req) {
+        function accept(req) {
           throw new Error('oops!')
         }
 
-        request(server)
-          .get('/')
-          .expect(200, done)
+        request(server).get('/').expect(200, done)
       })
     })
   })
 
   describe('with verify option', function () {
     it('should assert value if function', function () {
-      assert.throws(createServer.bind(null, { verify: 'lol' }),
-        /TypeError: option verify must be function/)
+      assert.throws(createServer.bind(null, { verify: 'lol' }), /TypeError: option verify must be function/)
     })
 
-    it('should error from verify', function (done) {
+    it('should error from verify', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] === 0x5b) throw new Error('no arrays')
@@ -640,7 +666,7 @@ describe('bodyParser.json()', function () {
         .expect(403, '[entity.verify.failed] no arrays', done)
     })
 
-    it('should allow custom codes', function (done) {
+    it('should allow custom codes', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] !== 0x5b) return
@@ -657,7 +683,7 @@ describe('bodyParser.json()', function () {
         .expect(400, '[entity.verify.failed] no arrays', done)
     })
 
-    it('should allow custom type', function (done) {
+    it('should allow custom type', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] !== 0x5b) return
@@ -674,7 +700,7 @@ describe('bodyParser.json()', function () {
         .expect(403, '[foo.bar] no arrays', done)
     })
 
-    it('should include original body on error object', function (done) {
+    it('should include original body on error object', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] === 0x5b) throw new Error('no arrays')
@@ -689,7 +715,7 @@ describe('bodyParser.json()', function () {
         .expect(403, '["tobi"]', done)
     })
 
-    it('should allow pass-through', function (done) {
+    it('should allow pass-through', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] === 0x5b) throw new Error('no arrays')
@@ -703,7 +729,7 @@ describe('bodyParser.json()', function () {
         .expect(200, '{"user":"tobi"}', done)
     })
 
-    it('should work with different charsets', function (done) {
+    it('should work with different charsets', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           if (buf[0] === 0x5b) throw new Error('no arrays')
@@ -716,7 +742,7 @@ describe('bodyParser.json()', function () {
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should 415 on unknown charset prior to verify', function (done) {
+    it('should 415 on unknown charset prior to verify', function (t, done) {
       const server = createServer({
         verify: function (req, res, buf) {
           throw new Error('unexpected verify call')
@@ -731,11 +757,12 @@ describe('bodyParser.json()', function () {
   })
 
   describe('async local storage', function () {
+    let server
     before(function () {
       const jsonParser = bodyParser.json()
       const store = { foo: 'bar' }
 
-      this.server = createServer(function (req, res, next) {
+      server = createServer(function (req, res, next) {
         const asyncLocalStorage = new AsyncLocalStorage()
 
         asyncLocalStorage.run(store, function () {
@@ -752,8 +779,8 @@ describe('bodyParser.json()', function () {
       })
     })
 
-    it('should persist store', function (done) {
-      request(this.server)
+    it('should persist store', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/json')
         .send('{"user":"tobi"}')
@@ -763,8 +790,8 @@ describe('bodyParser.json()', function () {
         .end(done)
     })
 
-    it('should persist store when unmatched content-type', function (done) {
-      request(this.server)
+    it('should persist store when unmatched content-type', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/fizzbuzz')
         .send('buzz')
@@ -774,8 +801,8 @@ describe('bodyParser.json()', function () {
         .end(done)
     })
 
-    it('should persist store when inflated', function (done) {
-      const test = request(this.server).post('/')
+    it('should persist store when inflated', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('1f8b080000000000000bab56ca4bcc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
@@ -785,8 +812,8 @@ describe('bodyParser.json()', function () {
       test.end(done)
     })
 
-    it('should persist store when inflate error', function (done) {
-      const test = request(this.server).post('/')
+    it('should persist store when inflate error', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('1f8b080000000000000bab56cc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
@@ -795,8 +822,8 @@ describe('bodyParser.json()', function () {
       test.end(done)
     })
 
-    it('should persist store when parse error', function (done) {
-      request(this.server)
+    it('should persist store when parse error', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/json')
         .send('{"user":')
@@ -805,8 +832,8 @@ describe('bodyParser.json()', function () {
         .end(done)
     })
 
-    it('should persist store when limit exceeded', function (done) {
-      request(this.server)
+    it('should persist store when limit exceeded', function (t, done) {
+      request(server)
         .post('/')
         .set('Content-Type', 'application/json')
         .send('{"user":"' + Buffer.alloc(1024 * 100, '.').toString() + '"}')
@@ -817,48 +844,54 @@ describe('bodyParser.json()', function () {
   })
 
   describe('charset', function () {
+    let server
     before(function () {
-      this.server = createServer()
+      server = createServer()
     })
 
-    it('should parse utf-8', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse utf-8', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json; charset=utf-8')
       test.write(Buffer.from('7b226e616d65223a22e8aeba227d', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should parse utf-16', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse utf-16', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json; charset=utf-16')
       test.write(Buffer.from('feff007b0022006e0061006d00650022003a00228bba0022007d', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should parse utf-32', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse utf-32', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json; charset=utf-32')
-      test.write(Buffer.from('fffe00007b000000220000006e000000610000006d00000065000000220000003a00000022000000ba8b0000220000007d000000', 'hex'))
+      test.write(
+        Buffer.from(
+          'fffe00007b000000220000006e000000610000006d00000065000000220000003a00000022000000ba8b0000220000007d000000',
+          'hex'
+        )
+      )
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should parse when content-length != char length', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse when content-length != char length', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json; charset=utf-8')
       test.set('Content-Length', '13')
       test.write(Buffer.from('7b2274657374223a22c3a5227d', 'hex'))
       test.expect(200, '{"test":"å"}', done)
     })
 
-    it('should default to utf-8', function (done) {
-      const test = request(this.server).post('/')
+    it('should default to utf-8', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('7b226e616d65223a22e8aeba227d', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should fail on unknown charset', function (done) {
-      const test = request(this.server).post('/')
+    it('should fail on unknown charset', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json; charset=koi8-r')
       test.write(Buffer.from('7b226e616d65223a22cec5d4227d', 'hex'))
       test.expect(415, '[charset.unsupported] unsupported charset "KOI8-R"', done)
@@ -866,50 +899,51 @@ describe('bodyParser.json()', function () {
   })
 
   describe('encoding', function () {
+    let server
     before(function () {
-      this.server = createServer({ limit: '1kb' })
+      server = createServer({ limit: '1kb' })
     })
 
-    it('should parse without encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should parse without encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('7b226e616d65223a22e8aeba227d', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should support identity encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support identity encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'identity')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('7b226e616d65223a22e8aeba227d', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should support gzip encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support gzip encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('1f8b080000000000000bab56ca4bcc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should support deflate encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support deflate encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'deflate')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('789cab56ca4bcc4d55b2527ab16e97522d00274505ac', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should support brotli encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should support brotli encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'br')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('8b06807b226e616d65223a22e8aeba227d03', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    zstandardit('should support zstandard encoding', function (done) {
+    zstandardit('should support zstandard encoding', function (t, done) {
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'zstd')
@@ -918,7 +952,7 @@ describe('bodyParser.json()', function () {
       test.expect(200, '{"name":"论"}', done)
     })
 
-    nozstandardit('should throw 415 if there\'s no zstandard support', function (done) {
+    nozstandardit("should throw 415 if there's no zstandard support", function (t, done) {
       const server = createServer({ limit: '1kb' })
       const test = request(server).post('/')
       test.set('Content-Encoding', 'zstd')
@@ -927,33 +961,33 @@ describe('bodyParser.json()', function () {
       test.expect(415, '[encoding.unsupported] unsupported content encoding "zstd"', done)
     })
 
-    it('should be case-insensitive', function (done) {
-      const test = request(this.server).post('/')
+    it('should be case-insensitive', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'GZIP')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('1f8b080000000000000bab56ca4bcc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
       test.expect(200, '{"name":"论"}', done)
     })
 
-    it('should 415 on unknown encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should 415 on unknown encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'nulls')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('000000000000', 'hex'))
       test.expect(415, '[encoding.unsupported] unsupported content encoding "nulls"', done)
     })
 
-    it('should 400 on malformed encoding', function (done) {
-      const test = request(this.server).post('/')
+    it('should 400 on malformed encoding', function (t, done) {
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('1f8b080000000000000bab56cc4d55b2527ab16e97522d00515be1cc0e000000', 'hex'))
       test.expect(400, done)
     })
 
-    it('should 413 when inflated value exceeds limit', function (done) {
+    it('should 413 when inflated value exceeds limit', function (t, done) {
       // gzip'd data exceeds 1kb, but deflated below 1kb
-      const test = request(this.server).post('/')
+      const test = request(server).post('/')
       test.set('Content-Encoding', 'gzip')
       test.set('Content-Type', 'application/json')
       test.write(Buffer.from('1f8b080000000000000bedc1010d000000c2a0f74f6d0f071400000000000000', 'hex'))
@@ -964,18 +998,16 @@ describe('bodyParser.json()', function () {
   })
 })
 
-function createServer (opts) {
-  const _bodyParser = typeof opts !== 'function'
-    ? bodyParser.json(opts)
-    : opts
+function createServer(opts) {
+  const _bodyParser = typeof opts !== 'function' ? bodyParser.json(opts) : opts
 
   return http.createServer(function (req, res) {
     _bodyParser(req, res, function (err) {
       if (err) {
         res.statusCode = err.status || 500
-        res.end(req.headers['x-error-property']
-          ? err[req.headers['x-error-property']]
-          : ('[' + err.type + '] ' + err.message))
+        res.end(
+          req.headers['x-error-property'] ? err[req.headers['x-error-property']] : '[' + err.type + '] ' + err.message
+        )
       } else {
         res.statusCode = 200
         res.end(JSON.stringify(req.body) || typeof req.body)
@@ -984,17 +1016,17 @@ function createServer (opts) {
   })
 }
 
-function parseError (str) {
+function parseError(str) {
   try {
-    JSON.parse(str); throw new SyntaxError('strict violation')
+    JSON.parse(str)
+    throw new SyntaxError('strict violation')
   } catch (e) {
     return e.message
   }
 }
 
-function shouldContainInBody (str) {
+function shouldContainInBody(str) {
   return function (res) {
-    assert.ok(res.text.indexOf(str) !== -1,
-      'expected \'' + res.text + '\' to contain \'' + str + '\'')
+    assert.ok(res.text.indexOf(str) !== -1, "expected '" + res.text + "' to contain '" + str + "'")
   }
 }

@@ -7,22 +7,34 @@
 
 'use strict'
 
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IParseOptions } from 'qs'
+import type bodyParser = require('../../index')
+import type Read = require('../read')
+
 /**
  * Module dependencies.
+ *
+ * Loaded with `require` and typed with `typeof import(...)`, so the compiled
+ * output calls them directly, with no interop helpers in between.
  * @private
  */
 
-const createError = require('http-errors')
-const debug = require('debug')('body-parser:urlencoded')
-const read = require('../read')
-const qs = require('qs')
-const { normalizeOptions } = require('../utils')
+const createError = require('http-errors') as typeof import('http-errors')
+const debug = (require('debug') as typeof import('debug'))('body-parser:urlencoded')
+const read = require('../read') as typeof import('../read')
+const qs = require('qs') as typeof import('qs')
+const { normalizeOptions } = require('../utils') as typeof import('../utils')
 
 /**
  * Module exports.
+ *
+ * `export =` compiles to `module.exports = urlencoded` alone, which tsc puts
+ * at the end of the file, with no `__esModule` marker, as in 2.4.0; nothing
+ * runs while the module loads that could read it earlier.
  */
 
-module.exports = urlencoded
+export = urlencoded
 
 /**
  * Create a middleware to parse urlencoded bodies.
@@ -31,7 +43,7 @@ module.exports = urlencoded
  * @returns {Function}
  * @public
  */
-function urlencoded (options) {
+function urlencoded(options?: bodyParser.OptionsUrlencoded): Read.NextHandleFunction {
   const normalizedOptions = normalizeOptions(options, 'application/x-www-form-urlencoded')
 
   if (normalizedOptions.defaultCharset !== 'utf-8' && normalizedOptions.defaultCharset !== 'iso-8859-1') {
@@ -44,10 +56,10 @@ function urlencoded (options) {
   const readOptions = {
     ...normalizedOptions,
     // assert charset
-    isValidCharset: (charset) => charset === 'utf-8' || charset === 'iso-8859-1'
+    isValidCharset: (charset: string) => charset === 'utf-8' || charset === 'iso-8859-1'
   }
 
-  return function urlencodedParser (req, res, next) {
+  return function urlencodedParser(req: IncomingMessage, res: ServerResponse, next: Read.NextFunction): void {
     read(req, res, next, parse, debug, readOptions)
   }
 }
@@ -59,11 +71,11 @@ function urlencoded (options) {
  * @returns {Function}
  * @private
  */
-function createQueryParser (options) {
+function createQueryParser(
+  options: bodyParser.OptionsUrlencoded | undefined
+): (body: string, encoding: string) => unknown {
   const extended = Boolean(options?.extended)
-  let parameterLimit = options?.parameterLimit !== undefined
-    ? options?.parameterLimit
-    : 1000
+  let parameterLimit = options?.parameterLimit !== undefined ? options?.parameterLimit : 1000
   const charsetSentinel = options?.charsetSentinel
   const interpretNumericEntities = options?.interpretNumericEntities
   const depth = extended ? (options?.depth !== undefined ? options?.depth : 32) : 0
@@ -80,7 +92,7 @@ function createQueryParser (options) {
     parameterLimit = parameterLimit | 0
   }
 
-  return function parse (body, encoding) {
+  return function parse(body: string, encoding: string): unknown {
     if (!body.length) return {}
 
     const paramCount = parameterCount(body, parameterLimit)
@@ -102,7 +114,8 @@ function createQueryParser (options) {
         depth,
         charsetSentinel,
         interpretNumericEntities,
-        charset: encoding,
+        // (read() has checked the charset: utf-8 or iso-8859-1)
+        charset: encoding as IParseOptions['charset'],
         parameterLimit,
         strictDepth: true
       })
@@ -126,7 +139,7 @@ function createQueryParser (options) {
  * @returns {number|undefined} Returns undefined if limit exceeded
  * @private
  */
-function parameterCount (body, limit) {
+function parameterCount(body: string, limit: number): number | undefined {
   let count = 0
   let index = -1
   do {

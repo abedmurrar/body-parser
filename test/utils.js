@@ -1,6 +1,8 @@
 'use strict'
 
-const { describe, it } = require('mocha')
+// body-parser 2.4.0's test/utils.js, on node:test.
+
+const { describe, it } = require('node:test')
 const assert = require('node:assert')
 const { normalizeOptions } = require('../lib/utils.js')
 
@@ -136,21 +138,42 @@ describe('normalizeOptions(options, defaultType)', () => {
     describe('type', () => {
       it('should return the default type if type is not provided', () => {
         const result = normalizeOptions({}, 'application/json')
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }), true)
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '1024' } }), false)
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }),
+          true
+        )
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '1024' } }),
+          false
+        )
       })
 
       it('should accept a string type', () => {
         const result = normalizeOptions({ type: 'application/xml' }, 'application/json')
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '1024' } }), true)
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }), false)
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '1024' } }),
+          true
+        )
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }),
+          false
+        )
       })
 
       it('should accept an array of strings type', () => {
         const result = normalizeOptions({ type: ['application/xml', 'application/*+json'] }, 'application/json')
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '1024' } }), true)
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/ld+json', 'content-length': '1024' } }), true)
-        assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }), false)
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '1024' } }),
+          true
+        )
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/ld+json', 'content-length': '1024' } }),
+          true
+        )
+        assert.strictEqual(
+          result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }),
+          false
+        )
       })
 
       it('should accept a type checking function', () => {
@@ -186,16 +209,31 @@ describe('normalizeOptions(options, defaultType)', () => {
     it('should convert string defaultType to a request content-type checking function', () => {
       const result = normalizeOptions({}, 'application/json')
       assert.strictEqual(typeof result.shouldParse, 'function')
-      assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }), true)
-      assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '100' } }), false)
+      assert.strictEqual(
+        result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }),
+        true
+      )
+      assert.strictEqual(
+        result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '100' } }),
+        false
+      )
     })
 
     it('should convert array of strings defaultType to a request content-type checking function', () => {
       const result = normalizeOptions({}, ['application/json', 'application/*+json'])
       assert.strictEqual(typeof result.shouldParse, 'function')
-      assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }), true)
-      assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/ld+json', 'content-length': '1024' } }), true)
-      assert.strictEqual(result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '100' } }), false)
+      assert.strictEqual(
+        result.shouldParse({ headers: { 'content-type': 'application/json', 'content-length': '1024' } }),
+        true
+      )
+      assert.strictEqual(
+        result.shouldParse({ headers: { 'content-type': 'application/ld+json', 'content-length': '1024' } }),
+        true
+      )
+      assert.strictEqual(
+        result.shouldParse({ headers: { 'content-type': 'application/xml', 'content-length': '100' } }),
+        false
+      )
     })
 
     it('should use function defaultType directly as the request content-type checker', () => {

@@ -1,10 +1,30 @@
 # body-parser
 
-[![NPM Version][npm-version-image]][npm-url]
-[![NPM Downloads][npm-downloads-image]][npm-url]
-[![Build Status][ci-image]][ci-url]
-[![Test Coverage][coveralls-image]][coveralls-url]
-[![OpenSSF Scorecard Badge][ossf-scorecard-badge]][ossf-scorecard-visualizer]
+[![CI][ci-image]][ci-url]
+
+## This fork
+
+This is [abedmurrar/body-parser](https://github.com/abedmurrar/body-parser),
+a fork of [expressjs/body-parser](https://github.com/expressjs/body-parser)
+2.4.0 used by [abedmurrar/express](https://github.com/abedmurrar/express).
+It behaves exactly as body-parser 2.4.0 does (a differential test builds
+each parser with both from the same random options, sends the same requests
+through each on real servers, with any body, charset, Content-Type,
+Content-Encoding and Content-Length, and compares every `next()` call and
+error, `req.body`, every `type()`, `verify()` and `reviver()` call and
+`debug()` message, the response, every read of the options, and the
+exports), and differs only in how it is built:
+
+  * strict TypeScript in `src/`, compiled to CommonJS (never ESM-only) in
+    the same files (`index.js` and `lib/`), with a hand-written
+    `index.d.ts` that has the declarations of `@types/body-parser` 2.2
+    (body-parser 2.4.0 ships none)
+  * Node.js 22 or newer
+  * the same dependencies: `bytes`, `content-type`, `debug`, `http-errors`,
+    `iconv-lite`, `on-finished`, `qs`, `raw-body` and `type-is`
+  * tests on `node:test`, with 100% coverage
+
+It is not published to npm: abedmurrar/express vendors it.
 
 Node.js body parsing middleware.
 
@@ -502,12 +522,5 @@ app.use(bodyParser.text({ type: 'text/html' }))
 
 [MIT](LICENSE)
 
-[ci-image]: https://img.shields.io/github/actions/workflow/status/expressjs/body-parser/ci.yml?branch=master&label=ci
-[ci-url]: https://github.com/expressjs/body-parser/actions/workflows/ci.yml
-[coveralls-image]: https://img.shields.io/coverallsCoverage/github/expressjs/body-parser?branch=master
-[coveralls-url]: https://coveralls.io/r/expressjs/body-parser?branch=master
-[npm-downloads-image]: https://img.shields.io/npm/dm/body-parser
-[npm-url]: https://npmjs.com/package/body-parser
-[npm-version-image]: https://img.shields.io/npm/v/body-parser
-[ossf-scorecard-badge]: https://api.scorecard.dev/projects/github.com/expressjs/body-parser/badge
-[ossf-scorecard-visualizer]: https://ossf.github.io/scorecard-visualizer/#/projects/github.com/expressjs/body-parser
+[ci-image]: https://github.com/abedmurrar/body-parser/actions/workflows/ci.yml/badge.svg?branch=2.x
+[ci-url]: https://github.com/abedmurrar/body-parser/actions/workflows/ci.yml

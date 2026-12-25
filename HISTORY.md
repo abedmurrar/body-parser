@@ -1,3 +1,15 @@
+2.4.1-fork.0 / unreleased
+=========================
+
+  * Fork of body-parser 2.4.0 at abedmurrar/body-parser, with the same behaviour
+  * Strict TypeScript in `src/`, compiled to CommonJS in the same files (`index.js`, `lib/`),
+    with hand-written `index.d.ts` (`@types/body-parser` 2.2's declarations; 2.4.0 ships none)
+  * `import` sees the same names as in 2.4.0 in every file (no `__esModule`)
+  * Requires Node.js 22 or newer
+  * Tests on `node:test`, plus a differential test against body-parser 2.4.0
+    on real servers
+  * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
+
 2.4.0
 =====
 
