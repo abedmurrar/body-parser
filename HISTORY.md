@@ -9,6 +9,9 @@
   * Tests on `node:test`, plus a differential test against body-parser 2.4.0
     on real servers
   * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage
+  * perf: the debug calls every request makes are behind `debug.enabled`, so
+    their arguments aren't built with DEBUG off; the lines are the same with a
+    namespace enabled
 
 2.4.0
 =====
