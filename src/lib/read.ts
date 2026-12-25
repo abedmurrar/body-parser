@@ -145,6 +145,14 @@ function read(
       stream = req
     } else {
       stream = createDecompressionStream(contentEncoding, debug)
+      // raw-body reads the decoder, so notify it when the request closes early.
+      // Not in body-parser 2.4.0: expressjs/body-parser 9db62185 (#781),
+      // unreleased upstream
+      const onClose = () => {
+        if (!req.complete || !req.readableEnded) stream.emit('aborted')
+      }
+      req.once('close', onClose)
+      stream.once('close', () => req.removeListener('close', onClose))
       req.pipe(stream)
     }
   } catch (err) {
