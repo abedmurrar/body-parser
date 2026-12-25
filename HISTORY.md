@@ -12,6 +12,10 @@
   * perf: the debug calls every request makes are behind `debug.enabled`, so
     their arguments aren't built with DEBUG off; the lines are the same with a
     namespace enabled
+  * fix: a compressed request that closes before its body arrived gets a 400
+    `request.aborted` error, where the middleware waited forever: the decoder
+    hears of the request's early close (upstream's unreleased commit 9db62185,
+    by Phillip Barta, upstream PR 781, with its tests)
 
 2.4.0
 =====

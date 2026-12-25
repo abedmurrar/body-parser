@@ -407,9 +407,43 @@ function observe(lib, spec) {
   })
 }
 
+// A compressed request that ends before its Content-Length: body-parser
+// 2.4.0's decoder never heard of the early close, so its middleware never
+// called next(), unless the decoder had already failed on the bytes or (for
+// brotli) finished. The fork's decoder hears of it (upstream's unreleased
+// fix, upstream PR 781), so the request is aborted, as an uncompressed one
+// that ends early always was: one call, with a request.aborted error, where
+// 2.4.0 made none or one. Which comes first when the decoder could also
+// finish or fail is timing. Its debug lines stop where 2.4.0's parse lines
+// would start, and the rest must still match.
+const DECODED = ['gzip', 'x-gzip', 'deflate', 'br', 'zstd']
+
+function abortedWhileDecoding(spec, ours, theirs) {
+  const header = String(spec.encoding.header || '').toLowerCase()
+  return (
+    spec.length === 'longer' &&
+    DECODED.includes(header) &&
+    // options that throw make no middleware, so no calls
+    Array.isArray(theirs.calls) &&
+    Array.isArray(ours.calls) &&
+    theirs.calls.length <= 1 &&
+    ours.calls.length === 1 &&
+    ours.calls[0].step === 1 &&
+    ours.calls[0].err !== undefined &&
+    ours.calls[0].err.type === 'request.aborted' &&
+    ours.calls[0].err.status === 400
+  )
+}
+
 async function same(spec) {
   const ours = await observe(fork, spec)
   const theirs = await observe(reference, spec)
+  if (abortedWhileDecoding(spec, ours, theirs)) {
+    // the fork stops before 2.4.0's parse lines, if 2.4.0 got that far
+    assert.deepStrictEqual(ours.debug, theirs.debug.slice(0, ours.debug.length))
+    assert.deepStrictEqual({ ...ours, calls: theirs.calls, debug: theirs.debug }, theirs)
+    return
+  }
   assert.deepStrictEqual(ours, theirs)
 }
 
