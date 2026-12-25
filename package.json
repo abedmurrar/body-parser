@@ -62,7 +62,7 @@
     "build": "tsc -p tsconfig.json",
     "lint": "biome ci .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
-    "test": "npm run build && node --test test/body-parser.js test/json.js test/raw.js test/text.js test/urlencoded.js test/utils.js test/fork-additions.js test/property.js",
-    "test-ci": "npm run build && node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=\"lib/**/*.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/body-parser.js test/json.js test/raw.js test/text.js test/urlencoded.js test/utils.js test/fork-additions.js test/property.js"
+    "test": "npm run build && node --test test/body-parser.js test/json.js test/raw.js test/text.js test/urlencoded.js test/utils.js test/fork-additions.js test/fork-debug.js test/property.js",
+    "test-ci": "npm run build && node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=\"lib/**/*.js\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/body-parser.js test/json.js test/raw.js test/text.js test/urlencoded.js test/utils.js test/fork-additions.js test/fork-debug.js test/property.js"
   }
 }
