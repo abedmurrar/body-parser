@@ -9,6 +9,7 @@ const { afterEach, beforeEach, describe, it } = require('node:test')
 const { Buffer } = require('node:buffer')
 const assert = require('node:assert')
 const http = require('node:http')
+const { PassThrough } = require('node:stream')
 const zlib = require('node:zlib')
 const qs = require('qs')
 const request = require('supertest')
@@ -116,6 +117,21 @@ describe('fork additions', function () {
         assert.strictEqual(late, 'ignored')
         done()
       })
+    })
+  })
+
+  describe('a compressed body in a stream that is not a request of Node.js', function () {
+    // as in tests that call a parser without a server
+    it('should be read, though it has no `complete`', function (t, done) {
+      const headers = { 'content-type': 'application/json', 'content-encoding': 'gzip', 'transfer-encoding': 'chunked' }
+      const req = Object.assign(new PassThrough(), { headers, method: 'POST', url: '/' })
+
+      bodyParser.json()(req, {}, function (err) {
+        if (err) return done(err)
+        assert.deepStrictEqual(req.body, { a: 1 })
+        done()
+      })
+      req.end(zlib.gzipSync('{"a":1}'))
     })
   })
 })

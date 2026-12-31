@@ -16,6 +16,9 @@
     `request.aborted` error, where the middleware waited forever: the decoder
     hears of the request's early close (upstream's unreleased commit 9db62185,
     by Phillip Barta, upstream PR 781, with its tests)
+  * fix: a compressed body in a plain stream, as in a test without a server, is
+    read as in 2.4.0. With the fix above it got `request.aborted`, as only
+    Node's requests have a `complete`
 
 2.4.0
 =====
