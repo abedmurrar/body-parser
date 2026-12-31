@@ -19,6 +19,10 @@
   * fix: a compressed body in a plain stream, as in a test without a server, is
     read as in 2.4.0. With the fix above it got `request.aborted`, as only
     Node's requests have a `complete`
+  * fix: a parser skips a request whose compressed body another one has read.
+    The request can go on after that body, and a second parser put what came
+    later into `req.body`, which the `verify` of the first one hadn't seen
+    (upstream's open PR 800, with its test, by guimard)
 
 2.4.0
 =====
