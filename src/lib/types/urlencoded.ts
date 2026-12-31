@@ -88,9 +88,10 @@ function createQueryParser(
     throw new TypeError('option depth must be a zero or a positive number')
   }
 
-  if (isFinite(parameterLimit)) {
-    parameterLimit = parameterLimit | 0
-  }
+  // Not in body-parser 2.4.0, where `| 0` alone made most larger numbers negative,
+  // such as Number.MAX_SAFE_INTEGER, and so refused every body. No string has
+  // room for so many parameters (expressjs/body-parser#785, open upstream)
+  parameterLimit = parameterLimit > 0x7fffffff ? Infinity : parameterLimit | 0
 
   return function parse(body: string, encoding: string): unknown {
     if (!body.length) return {}
