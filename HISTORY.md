@@ -23,6 +23,9 @@
     The request can go on after that body, and a second parser put what came
     later into `req.body`, which the `verify` of the first one hadn't seen
     (upstream's open PR 800, with its test, by guimard)
+  * fix: `parameterLimit` takes numbers of 2 ** 31 and more. Most of them, such as
+    `Number.MAX_SAFE_INTEGER`, became negative and refused every body (upstream's
+    open PR 785, with its tests, by helmipradita)
 
 2.4.0
 =====
